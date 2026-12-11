@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../models/category.dart';
@@ -18,7 +19,6 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final MealApi _api = MealApi();
 
-  /// Areas used by the optional area filter (filter.php?a=Italian).
   static const List<String> _areas = <String>[
     'Italian',
     'Japanese',
@@ -37,7 +37,6 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _isRandomLoading = false;
   Object? _error;
 
-  /// null means "show the category grid"; otherwise one area is filtered.
   String? _selectedArea;
   List<Meal> _areaMeals = <Meal>[];
   bool _isAreaLoading = false;
@@ -58,12 +57,14 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final categories = await _api.fetchCategories();
       if (!mounted) return;
+
       setState(() {
         _categories = categories;
         _isLoading = false;
       });
     } catch (error) {
       if (!mounted) return;
+
       setState(() {
         _error = error;
         _isLoading = false;
@@ -79,14 +80,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
     try {
       final meals = await _api.fetchMealsByArea(area);
-      // Ignore a result that arrives after the user picked another area.
+
       if (!mounted || _selectedArea != area) return;
+
       setState(() {
         _areaMeals = meals;
         _isAreaLoading = false;
       });
     } catch (error) {
       if (!mounted || _selectedArea != area) return;
+
       setState(() {
         _areaError = error;
         _isAreaLoading = false;
@@ -101,6 +104,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _areaError = null;
       _isAreaLoading = false;
     });
+
     if (area != null) _loadAreaMeals(area);
   }
 
@@ -122,22 +126,27 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _openRandomMeal() async {
     setState(() => _isRandomLoading = true);
+
     try {
       final meal = await _api.fetchRandomMeal();
       if (!mounted) return;
       _openMeal(meal);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(readableError(error))));
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(readableError(error))),
+      );
     } finally {
-      if (mounted) setState(() => _isRandomLoading = false);
+      if (mounted) {
+        setState(() => _isRandomLoading = false);
+      }
     }
   }
 
   Future<void> _refresh() async {
     final area = _selectedArea;
+
     if (area == null) {
       await _loadCategories();
     } else {
@@ -148,41 +157,85 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return RefreshIndicator(
+      color: Theme.of(context).colorScheme.primary,
       onRefresh: _refresh,
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverToBoxAdapter(child: _buildHeader(context)),
           SliverToBoxAdapter(child: _buildAreaFilter(context)),
-          ...(_selectedArea == null ? _categorySlivers() : _areaSlivers()),
-          const SliverToBoxAdapter(child: SizedBox(height: 16)),
+          ...(_selectedArea == null
+              ? _categorySlivers()
+              : _areaSlivers()),
+          const SliverToBoxAdapter(
+            child: SizedBox(height: 24),
+          ),
         ],
       ),
     );
   }
 
   Widget _buildHeader(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(18, 20, 18, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Text(
-              'What are you cooking today?',
-              style: Theme.of(context).textTheme.titleMedium,
+          Text(
+            'NISCHAL KITCHEN',
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: colors.primary,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 2,
             ),
           ),
-          const SizedBox(width: 8),
-          FilledButton.tonalIcon(
-            onPressed: _isRandomLoading ? null : _openRandomMeal,
-            icon: _isRandomLoading
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.shuffle),
-            label: const Text('Random'),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'What are you cooking today?',
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    height: 1.2,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              FilledButton.icon(
+                onPressed:
+                    _isRandomLoading ? null : _openRandomMeal,
+                icon: _isRandomLoading
+                    ? const SizedBox(
+                        width: 17,
+                        height: 17,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : const Icon(Icons.shuffle_rounded),
+                label: const Text('Random'),
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Explore recipes and discover something delicious.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
           ),
         ],
       ),
@@ -190,32 +243,62 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildAreaFilter(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return SizedBox(
       height: 56,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 6,
+        ),
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: ChoiceChip(
-              label: const Text('All categories'),
-              selected: _selectedArea == null,
-              onSelected: (_) => _selectArea(null),
-            ),
+          _buildChip(
+            label: 'All',
+            selected: _selectedArea == null,
+            onSelected: () => _selectArea(null),
           ),
           for (final area in _areas)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: ChoiceChip(
-                label: Text(area),
-                selected: _selectedArea == area,
-                onSelected: (selected) {
-                  _selectArea(selected ? area : null);
-                },
-              ),
+            _buildChip(
+              label: area,
+              selected: _selectedArea == area,
+              onSelected: () {
+                _selectArea(
+                  _selectedArea == area ? null : area,
+                );
+              },
             ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildChip({
+    required String label,
+    required bool selected,
+    required VoidCallback onSelected,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: ChoiceChip(
+        label: Text(label),
+        selected: selected,
+        onSelected: (_) => onSelected(),
+        showCheckmark: false,
+        selectedColor: Theme.of(context).colorScheme.primary,
+        backgroundColor:
+            Theme.of(context).colorScheme.surfaceContainerHighest,
+        labelStyle: TextStyle(
+          color: selected
+              ? Theme.of(context).colorScheme.onPrimary
+              : Theme.of(context).colorScheme.onSurface,
+          fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide.none,
+        ),
       ),
     );
   }
@@ -225,7 +308,9 @@ class _HomeScreenState extends State<HomeScreen> {
       return const [
         SliverFillRemaining(
           hasScrollBody: false,
-          child: LoadingView(message: 'Loading categories…'),
+          child: LoadingView(
+            message: 'Preparing delicious recipes...',
+          ),
         ),
       ];
     }
@@ -247,30 +332,45 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: Icons.restaurant_menu,
             title: 'No categories found',
             message:
-                'TheMealDB did not return any meal categories. '
-                'Pull down to try again.',
+                'Pull down to refresh and try again.',
           ),
         ),
       ];
     }
 
     return [
-      SliverPadding(
-        padding: const EdgeInsets.all(12),
-        sliver: SliverGrid(
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 0.9,
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 14, 18, 4),
+          child: Text(
+            'Explore Categories',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
           ),
-          delegate: SliverChildBuilderDelegate((context, index) {
-            final category = _categories[index];
-            return _CategoryCard(
-              category: category,
-              onTap: () => _openCategory(category),
-            );
-          }, childCount: _categories.length),
+        ),
+      ),
+      SliverPadding(
+        padding: const EdgeInsets.all(14),
+        sliver: SliverGrid(
+          gridDelegate:
+              const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 14,
+            crossAxisSpacing: 14,
+            childAspectRatio: 0.88,
+          ),
+          delegate: SliverChildBuilderDelegate(
+            (context, index) {
+              final category = _categories[index];
+
+              return _CategoryCard(
+                category: category,
+                onTap: () => _openCategory(category),
+              );
+            },
+            childCount: _categories.length,
+          ),
         ),
       ),
     ];
@@ -283,7 +383,9 @@ class _HomeScreenState extends State<HomeScreen> {
       return [
         SliverFillRemaining(
           hasScrollBody: false,
-          child: LoadingView(message: 'Loading $area recipes…'),
+          child: LoadingView(
+            message: 'Finding $area recipes...',
+          ),
         ),
       ];
     }
@@ -292,7 +394,10 @@ class _HomeScreenState extends State<HomeScreen> {
       return [
         SliverFillRemaining(
           hasScrollBody: false,
-          child: apiErrorView(_areaError, () => _loadAreaMeals(area)),
+          child: apiErrorView(
+            _areaError,
+            () => _loadAreaMeals(area),
+          ),
         ),
       ];
     }
@@ -302,11 +407,10 @@ class _HomeScreenState extends State<HomeScreen> {
         SliverFillRemaining(
           hasScrollBody: false,
           child: EmptyView(
-            icon: Icons.public,
+            icon: Icons.public_rounded,
             title: 'No $area recipes',
             message:
-                'TheMealDB has no recipes from $area right now. '
-                'Try another area or the All categories chip.',
+                'Try another cuisine or select All.',
           ),
         ),
       ];
@@ -315,11 +419,13 @@ class _HomeScreenState extends State<HomeScreen> {
     return [
       SliverToBoxAdapter(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
           child: Text(
             '${_areaMeals.length} ${area.toLowerCase()} '
             'recipe${_areaMeals.length == 1 ? '' : 's'}',
-            style: Theme.of(context).textTheme.bodySmall,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
           ),
         ),
       ),
@@ -327,7 +433,11 @@ class _HomeScreenState extends State<HomeScreen> {
         itemCount: _areaMeals.length,
         itemBuilder: (context, index) {
           final meal = _areaMeals[index];
-          return MealCard(meal: meal, onTap: () => _openMeal(meal));
+
+          return MealCard(
+            meal: meal,
+            onTap: () => _openMeal(meal),
+          );
         },
       ),
     ];
@@ -335,7 +445,10 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _CategoryCard extends StatelessWidget {
-  const _CategoryCard({required this.category, required this.onTap});
+  const _CategoryCard({
+    required this.category,
+    required this.onTap,
+  });
 
   final Category category;
   final VoidCallback onTap;
@@ -345,6 +458,8 @@ class _CategoryCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Card(
+      elevation: 2,
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Column(
@@ -358,21 +473,21 @@ class _CategoryCard extends StatelessWidget {
                   return Container(
                     color: theme.colorScheme.surfaceContainerHighest,
                     child: Icon(
-                      Icons.restaurant_menu,
-                      size: 40,
-                      color: theme.colorScheme.onSurfaceVariant,
+                      Icons.restaurant_menu_rounded,
+                      size: 42,
+                      color: theme.colorScheme.primary,
                     ),
                   );
                 },
                 loadingBuilder: (context, child, progress) {
                   if (progress == null) return child;
+
                   return Container(
                     color: theme.colorScheme.surfaceContainerHighest,
-                    child: const Center(
-                      child: SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: theme.colorScheme.primary,
                       ),
                     ),
                   );
@@ -380,10 +495,15 @@ class _CategoryCard extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 12,
+              ),
               child: Text(
                 category.name,
-                style: theme.textTheme.titleMedium,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
