@@ -1,4 +1,4 @@
-const String appName = 'Sashank Kitchen';
-const String studentName = 'Kc Sashank';
-const String studentId = '2024591089';
+const String appName = 'Nischal Kitchen';
+const String studentName = 'Poudel Nischal';
+const String studentId = '2024791104';
 const String courseName = 'Mobile App Design · Semester 2026-2';
